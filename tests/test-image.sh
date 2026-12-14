@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Verifica una imagen: versión de PHP, extensiones, Composer, Apache, Xdebug, Symfony CLI.
-#   tests/test-image.sh symfony-php:8.4-apache-full-dev
+#   tests/test-image.sh docker-symfony-ai:8.4-apache-full-dev
 set -euo pipefail
 
 img="$1"

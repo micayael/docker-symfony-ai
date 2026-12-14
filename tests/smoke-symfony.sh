@@ -14,7 +14,7 @@ work="$(mktemp -d)"
 chmod 755 "$work"
 app="$work/app"
 mkdir -p "$app"
-IMAGE_PREFIX="${IMAGE_PREFIX:-symfony-php}"
+IMAGE_PREFIX="${IMAGE_PREFIX:-docker-symfony-ai}"
 HOST_UID="${HOST_UID:-$(id -u)}"
 HOST_GID="${HOST_GID:-$(id -g)}"
 chown "$HOST_UID:$HOST_GID" "$app"
@@ -28,7 +28,7 @@ compose_prod() { docker compose -p "$project" --env-file .env.docker -f compose.
 
 cleanup() {
   cd "$app" 2>/dev/null && { compose_dev down -v --remove-orphans >/dev/null 2>&1 || true; compose_prod down -v --remove-orphans >/dev/null 2>&1 || true; }
-  docker run --rm -v "$work:/w" --entrypoint "" "symfony-php:$php-cli" sh -c 'find /w -mindepth 1 -delete' >/dev/null 2>&1 || true
+  docker run --rm -v "$work:/w" --entrypoint "" "$IMAGE_PREFIX:$php-cli" sh -c 'find /w -mindepth 1 -delete' >/dev/null 2>&1 || true
   rmdir "$work" 2>/dev/null || true
 }
 trap cleanup EXIT

@@ -6,7 +6,7 @@
 #
 # La imagen base se elige con PHP_BASE_IMAGE (ver compose.yaml / .env.docker).
 
-ARG PHP_BASE_IMAGE=symfony-php:8.4-apache-full
+ARG PHP_BASE_IMAGE=docker-symfony-ai:8.4-apache-full
 
 # -----------------------------------------------------------------------------
 FROM ${PHP_BASE_IMAGE}-dev AS dev

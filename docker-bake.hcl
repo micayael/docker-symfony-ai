@@ -3,14 +3,14 @@
 #   PHP_VERSIONS=8.3,8.4 SERVERS=apache docker buildx bake
 #   REGISTRY=ghcr.io/mi-org docker buildx bake --push
 #
-# Tags generados (IMAGE=symfony-php):
-#   symfony-php:8.4-cli           symfony-php:8.4-cli-dev
-#   symfony-php:8.4-cli-full      symfony-php:8.4-cli-full-dev
-#   symfony-php:8.4-apache        symfony-php:8.4-apache-dev
-#   symfony-php:8.4-apache-full   symfony-php:8.4-apache-full-dev
+# Tags generados (IMAGE=docker-symfony-ai):
+#   docker-symfony-ai:8.4-cli           docker-symfony-ai:8.4-cli-dev
+#   docker-symfony-ai:8.4-cli-full      docker-symfony-ai:8.4-cli-full-dev
+#   docker-symfony-ai:8.4-apache        docker-symfony-ai:8.4-apache-dev
+#   docker-symfony-ai:8.4-apache-full   docker-symfony-ai:8.4-apache-full-dev
 
 variable "REGISTRY"     { default = "" }
-variable "IMAGE"        { default = "symfony-php" }
+variable "IMAGE"        { default = "docker-symfony-ai" }
 variable "PHP_VERSIONS" { default = "7.1,7.2,7.3,7.4,8.0,8.1,8.2,8.3,8.4" }
 variable "SERVERS"      { default = "cli,apache" }
 variable "FLAVORS"      { default = "base,full" }

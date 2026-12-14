@@ -44,7 +44,7 @@ jobs:
 
       - name: Test
         run: |
-          for img in $(docker images --format '{{.Repository}}:{{.Tag}}' | grep "^symfony-php:${{ matrix.php }}-"); do
+          for img in $(docker images --format '{{.Repository}}:{{.Tag}}' | grep "^docker-symfony-ai:${{ matrix.php }}-"); do
             tests/test-image.sh "$img"
           done
 

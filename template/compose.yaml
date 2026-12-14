@@ -9,7 +9,7 @@ services:
     build:
       context: .
       args:
-        PHP_BASE_IMAGE: ${PHP_BASE_IMAGE:-symfony-php:8.4-apache-full}
+        PHP_BASE_IMAGE: ${PHP_BASE_IMAGE:-docker-symfony-ai:8.4-apache-full}
     restart: unless-stopped
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-!ChangeMe!}@database:5432/${POSTGRES_DB:-app}?serverVersion=${POSTGRES_VERSION:-16}&charset=utf8
@@ -26,7 +26,7 @@ services:
   #   build:
   #     context: .
   #     args:
-  #       PHP_BASE_IMAGE: ${PHP_WORKER_IMAGE:-symfony-php:8.4-cli-full}
+  #       PHP_BASE_IMAGE: ${PHP_WORKER_IMAGE:-docker-symfony-ai:8.4-cli-full}
   #   restart: unless-stopped
   #   environment:
   #     RUN_AS: www-data
