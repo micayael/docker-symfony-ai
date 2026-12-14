@@ -1,0 +1,39 @@
+#!/bin/sh
+# Redirige apt a archive.debian.org cuando la versión de Debian de la imagen
+# oficial ya no está en los mirrors: buster (PHP 7.1/7.2) y bullseye
+# (PHP 7.3/7.4/8.0, archivada en 2026). Con Debian vigente no toca nada.
+# Para versiones futuras (bookworm…) se detecta probando los mirrors.
+set -eu
+
+. /etc/os-release
+codename="${VERSION_CODENAME:-}"
+[ -n "$codename" ] || exit 0
+
+needs_archive=0
+case "$codename" in
+  stretch|buster|bullseye) needs_archive=1 ;;
+  trixie|forky|sid) needs_archive=0 ;;
+  *)
+    # Otros: probar los mirrors normales primero.
+    if ! out="$(apt-get update 2>&1)" \
+       || printf '%s' "$out" | grep -qiE 'no longer has a Release file|does not have a Release file|404 +Not Found'; then
+      needs_archive=1
+    fi
+    ;;
+esac
+
+if [ "$needs_archive" = 1 ]; then
+  echo "fix-debian-sources: usando archive.debian.org para Debian $codename" >&2
+  case "$codename" in
+    stretch|buster) security="$codename/updates" ;;
+    *) security="$codename-security" ;;
+  esac
+  rm -f /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources
+  cat > /etc/apt/sources.list <<SOURCES
+deb https://archive.debian.org/debian $codename main
+deb https://archive.debian.org/debian-security $security main
+SOURCES
+  echo 'Acquire::Check-Valid-Until "false";' > /etc/apt/apt.conf.d/99archive
+fi
+
+rm -rf /var/lib/apt/lists/*

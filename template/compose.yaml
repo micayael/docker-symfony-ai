@@ -1,0 +1,74 @@
+# Configuración base (común a dev y prod).
+#   Dev:  docker compose up -d          (carga compose.override.yaml automáticamente)
+#   Prod: docker compose -f compose.yaml -f compose.prod.yaml up -d --build
+#
+# Elige la imagen PHP en .env.docker (PHP_BASE_IMAGE) — ver tabla en el README.
+
+services:
+  php:
+    build:
+      context: .
+      args:
+        PHP_BASE_IMAGE: ${PHP_BASE_IMAGE:-symfony-php:8.4-apache-full}
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-!ChangeMe!}@database:5432/${POSTGRES_DB:-app}?serverVersion=${POSTGRES_VERSION:-16}&charset=utf8
+      # MySQL/MariaDB (si cambias el servicio database más abajo):
+      # DATABASE_URL: mysql://${MYSQL_USER:-app}:${MYSQL_PASSWORD:-!ChangeMe!}@database:3306/${MYSQL_DATABASE:-app}?serverVersion=8.0&charset=utf8mb4
+    depends_on:
+      database:
+        condition: service_healthy
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+
+  # Worker de Symfony Messenger (usa la variante cli de la misma versión).
+  # worker:
+  #   build:
+  #     context: .
+  #     args:
+  #       PHP_BASE_IMAGE: ${PHP_WORKER_IMAGE:-symfony-php:8.4-cli-full}
+  #   restart: unless-stopped
+  #   environment:
+  #     RUN_AS: www-data
+  #     DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-!ChangeMe!}@database:5432/${POSTGRES_DB:-app}?serverVersion=${POSTGRES_VERSION:-16}&charset=utf8
+  #   command: ["php", "bin/console", "messenger:consume", "async", "--time-limit=3600", "-vv"]
+  #   depends_on:
+  #     database:
+  #       condition: service_healthy
+
+###> doctrine/doctrine-bundle ###
+  database:
+    image: postgres:${POSTGRES_VERSION:-16}-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-!ChangeMe!}
+      POSTGRES_USER: ${POSTGRES_USER:-app}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-d", "${POSTGRES_DB:-app}", "-U", "${POSTGRES_USER:-app}"]
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    volumes:
+      - database_data:/var/lib/postgresql/data:rw
+  # MySQL en lugar de PostgreSQL:
+  # database:
+  #   image: mysql:8.0
+  #   restart: unless-stopped
+  #   environment:
+  #     MYSQL_DATABASE: ${MYSQL_DATABASE:-app}
+  #     MYSQL_USER: ${MYSQL_USER:-app}
+  #     MYSQL_PASSWORD: ${MYSQL_PASSWORD:-!ChangeMe!}
+  #     MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-!ChangeMe!}
+  #   healthcheck:
+  #     test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
+  #     timeout: 5s
+  #     retries: 10
+  #   volumes:
+  #     - database_data:/var/lib/mysql:rw
+###< doctrine/doctrine-bundle ###
+
+volumes:
+###> doctrine/doctrine-bundle ###
+  database_data:
+###< doctrine/doctrine-bundle ###

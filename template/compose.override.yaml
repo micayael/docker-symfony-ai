@@ -1,0 +1,42 @@
+# Desarrollo (se carga automáticamente con `docker compose up`).
+services:
+  php:
+    build:
+      target: dev
+    volumes:
+      - ./:/var/www/html
+      - composer_cache:/composer/cache
+    environment:
+      APP_ENV: dev
+      # www-data usa tu UID/GID: los archivos creados en el contenedor son tuyos
+      PUID: ${UID:-1000}
+      PGID: ${GID:-1000}
+      # composer install automático si falta vendor/
+      COMPOSER_INSTALL: "1"
+      # off | debug | develop,debug | coverage | profile  (XDEBUG_MODE=debug make up)
+      XDEBUG_MODE: ${XDEBUG_MODE:-off}
+      # PhpStorm: nombre del servidor en Settings > PHP > Servers
+      PHP_IDE_CONFIG: serverName=symfony
+    extra_hosts:
+      # host.docker.internal también en Linux (Xdebug)
+      - host.docker.internal:host-gateway
+
+###> symfony/mailer ###
+  mailer:
+    image: axllent/mailpit
+    ports:
+      - "1025"
+      - "${MAILPIT_PORT:-8025}:8025"
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+###< symfony/mailer ###
+
+###> doctrine/doctrine-bundle ###
+  database:
+    ports:
+      - "${DATABASE_PORT:-5432}:5432"
+###< doctrine/doctrine-bundle ###
+
+volumes:
+  composer_cache:

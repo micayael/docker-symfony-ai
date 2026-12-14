@@ -1,0 +1,52 @@
+# Atajos de Docker para el proyecto Symfony.
+#   make -f Makefile.docker up          (o: include Makefile.docker en tu Makefile)
+#   make -f Makefile.docker console c="cache:clear"
+
+export UID := $(shell id -u)
+export GID := $(shell id -g)
+
+COMPOSE := docker compose --env-file .env.docker
+EXEC    := $(COMPOSE) exec -u www-data php
+
+.PHONY: help up down build restart logs sh root-sh console composer test xdebug-on xdebug-off prod-up
+
+help: ## Lista de comandos
+	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
+
+up: ## Levanta el entorno de desarrollo
+	$(COMPOSE) up -d --build --wait
+
+down: ## Para y elimina los contenedores
+	$(COMPOSE) down --remove-orphans
+
+build: ## Reconstruye las imágenes (sin caché de pull)
+	$(COMPOSE) build --pull
+
+restart: down up ## Reinicia
+
+logs: ## Logs en vivo
+	$(COMPOSE) logs -f
+
+sh: ## Shell en el contenedor PHP (como www-data = tu usuario)
+	$(EXEC) bash
+
+root-sh: ## Shell como root
+	$(COMPOSE) exec php bash
+
+console: ## bin/console, ej: make console c="debug:router"
+	$(EXEC) php bin/console $(c)
+
+composer: ## composer, ej: make composer c="require symfony/orm-pack"
+	$(EXEC) composer $(c)
+
+test: ## PHPUnit
+	$(EXEC) sh -c 'if [ -f bin/phpunit ]; then php bin/phpunit $(c); else php vendor/bin/phpunit $(c); fi'
+
+xdebug-on: ## Reinicia PHP con Xdebug activo (modo debug)
+	XDEBUG_MODE=debug $(COMPOSE) up -d --force-recreate php
+
+xdebug-off: ## Reinicia PHP sin Xdebug
+	XDEBUG_MODE=off $(COMPOSE) up -d --force-recreate php
+
+prod-up: ## Construye y levanta la configuración de producción
+	$(COMPOSE) -f compose.yaml -f compose.prod.yaml up -d --build --wait

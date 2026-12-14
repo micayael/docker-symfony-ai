@@ -1,0 +1,52 @@
+#!/bin/sh
+# Entrypoint común para todas las imágenes.
+#  - PUID/PGID: re-mapea www-data al UID/GID del host (bind mounts sin líos de permisos)
+#  - XDEBUG_MODE: en PHP 7.1 (Xdebug 2) carga/descarga la extensión
+#  - RUN_AS=www-data: ejecuta el comando como www-data (workers, cron, CLI)
+#  - COMPOSER_INSTALL=1: corre `composer install` si falta vendor/ (dev)
+set -e
+
+if [ "$(id -u)" = 0 ]; then
+  if [ -n "${PUID:-}" ] && [ "$PUID" != 0 ] && [ "$PUID" != "$(id -u www-data)" ]; then
+    gid="${PGID:-$PUID}"
+    # Editamos passwd/group directamente: usermod haría chown -R de /var/www
+    sed -i "s/^www-data:x:[0-9]*:/www-data:x:$gid:/" /etc/group
+    sed -i "s/^www-data:x:[0-9]*:[0-9]*:/www-data:x:$PUID:$gid:/" /etc/passwd
+    chown www-data:www-data /var/www/html 2>/dev/null || true
+  fi
+
+  ini_dir="${PHP_INI_DIR:-/usr/local/etc/php}/conf.d"
+  if [ -f "$ini_dir/docker-php-ext-xdebug.ini.disabled" ] && [ "${XDEBUG_MODE:-off}" != off ]; then
+    mv "$ini_dir/docker-php-ext-xdebug.ini.disabled" "$ini_dir/docker-php-ext-xdebug.ini"
+  fi
+fi
+
+as_app_user() {
+  if [ "$(id -u)" = 0 ] && [ "${RUN_AS:-}" != "" ] && [ "${RUN_AS}" != root ]; then
+    exec setpriv --reuid="$RUN_AS" --regid="$RUN_AS" --init-groups "$@"
+  fi
+  exec "$@"
+}
+
+if [ "${COMPOSER_INSTALL:-0}" = 1 ] && [ -f composer.json ] && [ ! -f vendor/autoload.php ]; then
+  echo "symfony-entrypoint: vendor/ no existe, ejecutando composer install" >&2
+  if [ "$(id -u)" = 0 ]; then
+    setpriv --reuid=www-data --regid=www-data --init-groups composer install --prefer-dist --no-progress --no-interaction
+  else
+    composer install --prefer-dist --no-progress --no-interaction
+  fi
+fi
+
+if [ "$(id -u)" = 0 ] && [ -d var ]; then
+  # var/ escribible por www-data aunque los archivos sean del host
+  setfacl -R -m u:www-data:rwX var 2>/dev/null || true
+  setfacl -dR -m u:www-data:rwX var 2>/dev/null || true
+fi
+
+case "$1" in
+  apache2-foreground|-*)
+    # Apache arranca como root y baja a www-data por su cuenta
+    exec docker-php-entrypoint "$@" ;;
+  *)
+    as_app_user docker-php-entrypoint "$@" ;;
+esac

@@ -1,0 +1,11 @@
+# Producción:  docker compose -f compose.yaml -f compose.prod.yaml up -d --build
+# Define APP_SECRET y las credenciales reales en el entorno (o en un .env NO versionado).
+services:
+  php:
+    build:
+      target: prod
+    environment:
+      APP_ENV: prod
+      APP_SECRET: ${APP_SECRET:?Define APP_SECRET}
+      # OPcache no revisa cambios en disco (código inmutable en la imagen)
+      OPCACHE_VALIDATE_TIMESTAMPS: "0"
